@@ -1,0 +1,19 @@
+{
+  "name": "ArtMosaic Gallery",
+  "short_name": "ArtMosaic",
+  "description": "Galereyangizdagi rasmlardan san'at asarlari yarating",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0b08",
+  "theme_color": "#c9a84c",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["photo", "art", "entertainment"]
+}

@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c9a84c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ArtMosaic">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>ArtMosaic Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold2: #e8c97a;
+  --dark: #0d0b08;
+  --dark2: #181410;
+  --dark3: #231d14;
+  --cream: #f0e8d0;
+  --muted: #8a7a58;
+  --accent: #b85c38;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--dark);
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--cream);
+  touch-action: manipulation;
+}
+
+/* ─── SCREENS ─── */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ─── SPLASH ─── */
+#splash {
+  background: var(--dark);
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.splash-logo {
+  width: 90px;
+  height: 90px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  animation: pulse-logo 2s ease-in-out infinite;
+}
+.splash-logo div {
+  background: var(--gold);
+  opacity: 0;
+  animation: tile-in 0.6s forwards;
+}
+.splash-logo div:nth-child(1){animation-delay:0.1s}
+.splash-logo div:nth-child(2){animation-delay:0.2s}
+.splash-logo div:nth-child(3){animation-delay:0.3s}
+.splash-logo div:nth-child(4){animation-delay:0.4s}
+@keyframes tile-in { to { opacity: 1; } }
+@keyframes pulse-logo {
+  0%,100%{transform:scale(1)} 50%{transform:scale(1.04)}
+}
+.splash-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.splash-sub {
+  color: var(--muted);
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+}
+
+/* ─── HOME ─── */
+#home {
+  background: var(--dark);
+  padding-top: calc(var(--safe-top) + 16px);
+  padding-bottom: calc(var(--safe-bot) + 72px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#galleryHeader {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--dark);
+  border-bottom: 1px solid rgba(201,168,76,0.1);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 20px;
+}
+.topbar-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.topbar-sub {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+/* Permission card */
+.perm-card {
+  margin: 0 20px 28px;
+  background: var(--dark3);
+  border: 1px solid rgba(201,168,76,0.25);
+  border-radius: 6px;
+  padding: 24px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  display: none;
+}
+.perm-card.show { display: block; }
+.perm-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.perm-icon { font-size: 2.2rem; margin-bottom: 10px; }
+.perm-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  color: var(--cream);
+  margin-bottom: 6px;
+}
+.perm-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+.btn-perm {
+  display: inline-block;
+  padding: 12px 32px;
+  background: var(--gold);
+  color: var(--dark);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-perm:active { transform: scale(0.97); }
+
+/* Gallery grid */
+.section-title {
+  padding: 0 20px 14px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5px;
+  background: #000;
+}
+.gallery-thumb {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  background: var(--dark3);
+}
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.15s;
+}
+.gallery-thumb.selected img { opacity: 0.6; }
+.gallery-thumb .check-badge {
+  display: none;
+  position: absolute;
+  top: 6px; right: 6px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--dark);
+  font-weight: bold;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+.gallery-thumb.selected .check-badge { display: flex; }
+
+.load-more {
+  margin: 16px auto;
+  display: block;
+  padding: 10px 28px;
+  background: transparent;
+  border: 1px solid rgba(201,168,76,0.3);
+  color: var(--muted);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.load-more:active { border-color: var(--gold); color: var(--gold); }
+
+/* Bottom bar */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0; right: 0;
+  padding: 12px 20px calc(var(--safe-bot) + 12px);
+  background: linear-gradient(to top, var(--dark) 70%, transparent);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.sel-count {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.sel-count span {
+  color: var(--gold);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+}
+.btn-next {
+  padding: 13px 28px;
+  background: var(--gold);
+  color: var(--dark);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-next.ready { opacity: 1; pointer-events: all; }
+.btn-next:active { transform: scale(0.97); }
+
+/* ─── STYLE SCREEN ─── */
+#styleScreen {
+  background: var(--dark);
+  padding-top: calc(var(--safe-top) + 0px);
+  padding-bottom: calc(var(--safe-bot) + 0px);
+  overflow-y: auto;
+}
+
+.nav-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.nav-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+.screen-title {
+  padding: 0 20px 6px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  color: var(--cream);
+  line-height: 1.2;
+}
+.screen-sub {
+  padding: 0 20px 24px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Style list */
+.style-list { padding: 0 16px; }
+.style-item {
+  display: flex;
+  align-items: center;
+  padding: 16px 16px;
+  margin-bottom: 8px;
+  background: var(--dark2);
+  border: 1px solid rgba(201,168,76,0.1);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.style-item:active { background: var(--dark3); }
+.style-item.open { border-color: rgba(201,168,76,0.35); }
+.style-swatch {
+  width: 44px; height: 44px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-right: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.style-info { flex: 1; }
+.style-name { font-size: 1.05rem; color: var(--cream); font-weight: 500; }
+.style-era { font-size: 0.78rem; color: var(--muted); margin-top: 2px; letter-spacing: 1px; }
+.style-chevron {
+  color: var(--muted);
+  transition: transform 0.2s;
+  font-size: 1.2rem;
+}
+.style-item.open .style-chevron { transform: rotate(90deg); color: var(--gold); }
+
+/* Artist submenu */
+.artist-sub {
+  display: none;
+  padding: 0 16px 8px 76px;
+  background: var(--dark2);
+  margin-top: -9px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(201,168,76,0.1);
+  border-top: none;
+}
+.artist-sub.open { display: block; }
+.artist-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.95rem;
+  transition: color 0.15s;
+}
+.artist-opt:last-child { border-bottom: none; }
+.artist-opt:active { color: var(--gold); }
+.artist-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--dark3);
+  border: 1px solid var(--muted);
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.artist-opt.chosen .artist-dot {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.artist-opt.chosen { color: var(--gold); }
+
+/* ─── PROCESSING SCREEN ─── */
+#processing {
+  background: var(--dark);
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.proc-canvas-wrap {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 20px;
+  position: relative;
+}
+#procCanvas {
+  max-width: min(100vw, 100%);
+  max-height: 55vh;
+  display: block;
+  box-shadow: 0 0 60px rgba(201,168,76,0.12);
+}
+.proc-info {
+  padding: 0 24px 30px;
+  text-align: center;
+}
+.proc-step {
+  font-size: 0.75rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.proc-bar-wrap {
+  height: 2px;
+  background: var(--dark3);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.proc-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  width: 0%;
+  transition: width 0.4s ease;
+}
+.proc-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  color: var(--cream);
+  font-style: italic;
+  min-height: 28px;
+}
+
+/* ─── RESULT SCREEN ─── */
+#result {
+  background: var(--dark);
+  padding-top: calc(var(--safe-top) + 0px);
+  padding-bottom: calc(var(--safe-bot) + 0px);
+  overflow-y: auto;
+}
+
+.result-img-wrap {
+  width: 100%;
+  background: var(--dark2);
+  position: relative;
+}
+.result-img-wrap canvas {
+  width: 100%;
+  display: block;
+}
+.result-badge {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  background: rgba(13,11,8,0.7);
+  border: 1px solid rgba(201,168,76,0.3);
+  padding: 6px 12px;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+.result-body { padding: 24px 20px; }
+.result-artwork-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  color: var(--cream);
+  font-style: italic;
+  margin-bottom: 4px;
+}
+.result-style-label {
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.result-divider {
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  margin-bottom: 18px;
+  opacity: 0.3;
+}
+.ai-desc {
+  font-size: 0.98rem;
+  color: var(--muted);
+  line-height: 1.85;
+  font-style: italic;
+  margin-bottom: 28px;
+  min-height: 60px;
+}
+.ai-desc.loading::after {
+  content: '...';
+  animation: dots 1.4s infinite;
+}
+@keyframes dots {
+  0%{content:'.'} 33%{content:'..'} 66%{content:'...'}
+}
+
+.action-row {
+  display: flex;
+  gap: 10px;
+}
+.btn-save {
+  flex: 1;
+  padding: 14px;
+  background: var(--gold);
+  color: var(--dark);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-save:active { transform: scale(0.98); }
+.btn-again {
+  padding: 14px 20px;
+  background: transparent;
+  border: 1px solid rgba(201,168,76,0.3);
+  color: var(--muted);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.95rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-again:active { border-color: var(--gold); color: var(--gold); }
+
+/* Shared bottom spacing */
+.spacer { height: 20px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: calc(var(--safe-bot) + 20px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--dark3);
+  border: 1px solid rgba(201,168,76,0.3);
+  color: var(--cream);
+  padding: 10px 22px;
+  font-size: 0.88rem;
+  letter-spacing: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+  z-index: 9999;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="screen active" id="splash">
+  <div class="splash-logo">
+    <div></div><div></div><div></div><div></div>
+  </div>
+  <div class="splash-title">ArtMosaic</div>
+  <div class="splash-sub">Galereyangizdagi rasmlardan san'at</div>
+</div>
+
+<!-- HOME: Gallery picker -->
+<div class="screen" id="home">
+  <div class="topbar">
+    <div>
+      <div class="topbar-logo">ArtMosaic</div>
+      <div class="topbar-sub">Galereya</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button onclick="openGalleryPicker()"
+        style="padding:8px 14px;background:transparent;border:1px solid rgba(201,168,76,0.3);
+               color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:0.85rem;
+               letter-spacing:1px;cursor:pointer;">
+        + Rasmlar
+      </button>
+      <button id="installBtn" style="display:none;padding:8px 14px;background:transparent;border:1px solid rgba(201,168,76,0.3);color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:0.8rem;letter-spacing:1px;cursor:pointer;">↓ O'rnatish</button>
+    </div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+
+  <!-- Shown only if user cancelled or no files -->
+  <div class="perm-card" id="permCard">
+    <div class="perm-icon">🖼️</div>
+    <div class="perm-title">Rasmlarni tanlang</div>
+    <div class="perm-desc">
+      Galereyangizdan bir nechta rasm tanlang.<br>
+      Rasmlar <strong>hech qachon serverga yuborilmaydi</strong>.
+    </div>
+    <button class="btn-perm" id="permBtn">📷 &nbsp; Rasmlarni tanlash</button>
+  </div>
+
+  <div id="galleryHeader" style="display:none; flex-shrink:0;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px 8px;">
+      <div style="font-size:0.75rem; color:var(--muted); letter-spacing:3px; text-transform:uppercase;">
+        Rasmlarni tanlang
+      </div>
+      <button id="selectAllBtn" onclick="toggleSelectAll()"
+        style="padding:6px 14px; background:transparent; border:1px solid rgba(201,168,76,0.35);
+               color:var(--gold); font-family:'Cormorant Garamond',serif; font-size:0.85rem;
+               letter-spacing:1px; cursor:pointer; transition:all 0.2s;">
+        ☑ Barchasini tanlash
+      </button>
+    </div>
+  </div>
+
+  <div class="gallery-grid" id="galleryGrid"></div>
+
+  <button class="load-more" id="loadMoreBtn" style="display:none">Ko'proq yuklash</button>
+  <div class="spacer"></div>
+
+  <!-- Bottom bar -->
+  <div class="bottom-bar">
+    <div class="sel-count"><span id="selCount">0</span> ta tanlandi</div>
+    <button class="btn-next" id="nextBtn" onclick="goToStyle()">Davom →</button>
+  </div>
+</div>
+
+<!-- STYLE PICKER -->
+<div class="screen" id="styleScreen">
+  <div class="nav-back" onclick="goTo('home')">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    Orqaga
+  </div>
+  <div class="screen-title">San'at uslubi</div>
+  <div class="screen-sub">Qaysi davrning ruhida chizilsin?</div>
+
+  <div class="style-list" id="styleList"></div>
+
+  <div style="padding:20px 16px;">
+    <button class="btn-next ready" style="width:100%;padding:16px;font-size:1.05rem;" onclick="startGenerate()">
+      ✦ &nbsp; Asarni Yaratish
+    </button>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<!-- PROCESSING -->
+<div class="screen" id="processing">
+  <div class="proc-canvas-wrap">
+    <canvas id="procCanvas"></canvas>
+  </div>
+  <div class="proc-info">
+    <div class="proc-step" id="procStep">Tayyorlanmoqda</div>
+    <div class="proc-bar-wrap"><div class="proc-bar" id="procBar"></div></div>
+    <div class="proc-title" id="procTitle">Rasmlar kompresslanmoqda...</div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="result">
+  <div class="nav-back" onclick="goTo('home')">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    Yangi asar
+  </div>
+  <div class="result-img-wrap">
+    <canvas id="finalCanvas"></canvas>
+    <div class="result-badge" id="resultBadge">Impressionism</div>
+  </div>
+  <div class="result-body">
+    <div class="result-artwork-title" id="artTitle">Mozaika asari</div>
+    <div class="result-style-label" id="artLabel"></div>
+    <div class="result-divider"></div>
+    <div class="ai-desc loading" id="aiDesc"></div>
+    <div class="action-row">
+      <button class="btn-save" onclick="saveImage()">↓ &nbsp; Saqlash</button>
+      <button class="btn-again" onclick="goTo('styleScreen')">Uslubni o'zgartir</button>
+    </div>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───
+const state = {
+  allFiles: [],       // File objects (not loaded into memory)
+  selected: new Set(),// selected indices
+  imgCache: new Map(),// index -> compressed ImageBitmap/blob URL
+  styleKey: 'impressionism',
+  artistName: '',
+  batchSize: 30,
+  loadedCount: 0,
+};
+
+// ─── STYLE DATA ───
+const STYLES = [
+  { key:'impressionism',     name:'Impressionism',      era:'1860–1900',
+    artists:['Claude Monet','Pierre-Auguste Renoir','Edgar Degas'],
+    swatch:['#e8d5a0','#b8c8d0','#d0a858','#a0b890'] },
+  { key:'dutch_golden_age',  name:'Dutch Golden Age',   era:'1600–1680',
+    artists:['Rembrandt','Vermeer','Frans Hals'],
+    swatch:['#2a1a08','#8a6030','#c89040','#1a1008'] },
+  { key:'romanticism',       name:'Romanticism',        era:'1800–1850',
+    artists:['Caspar Friedrich','Delacroix','Turner'],
+    swatch:['#2a1810','#705040','#c0a050','#a07040'] },
+  { key:'post_impressionism',name:'Post-Impressionism', era:'1886–1910',
+    artists:['Vincent van Gogh','Paul Gauguin','Paul Cézanne'],
+    swatch:['#e8c040','#4878c0','#d06030','#50a840'] },
+  { key:'art_nouveau',       name:'Art Nouveau',        era:'1890–1910',
+    artists:['Gustav Klimt','Alphonse Mucha','Toulouse-Lautrec'],
+    swatch:['#c0a840','#608050','#a05030','#d0c080'] },
+  { key:'surrealism',        name:'Surrealism',         era:'1920–1950',
+    artists:['Salvador Dalí','René Magritte','Frida Kahlo'],
+    swatch:['#183060','#604020','#3a1850','#284840'] },
+  { key:'expressionism',     name:'Expressionism',      era:'1905–1925',
+    artists:['Edvard Munch','Wassily Kandinsky','Ernst Ludwig Kirchner'],
+    swatch:['#801010','#d04000','#204080','#108040'] },
+  { key:'american_realism',  name:'American Realism',   era:'1900–1950',
+    artists:['Edward Hopper','Andrew Wyeth','Grant Wood'],
+    swatch:['#404040','#806040','#c0a880','#204060'] },
+  { key:'ukiyo_e',           name:'Ukiyo-e',            era:'Edo davri',
+    artists:['Katsushika Hokusai','Hiroshige','Utamaro'],
+    swatch:['#c0d8e8','#e85830','#204888','#f0e8c0'] },
+  { key:'renaissance',       name:'Renaissance',        era:'1400–1600',
+    artists:['Leonardo da Vinci','Raphael','Michelangelo'],
+    swatch:['#604818','#c09040','#204860','#803820'] },
+];
+
+// ─── INIT ───
+window.addEventListener('load', () => {
+  // Register SW
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+  // PWA install prompt
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferredPrompt = e;
+    document.getElementById('installBtn').style.display = 'block';
+  });
+  document.getElementById('installBtn').onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const {outcome} = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') document.getElementById('installBtn').style.display = 'none';
+    deferredPrompt = null;
+  };
+
+  buildStyleList();
+
+  // Splash -> home -> auto open gallery
+  setTimeout(() => {
+    goTo('home');
+    // Small delay so screen transition finishes first
+    setTimeout(() => openGalleryPicker(), 400);
+  }, 1600);
+});
+
+// ─── NAVIGATION ───
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'home') window.scrollTo(0,0);
+}
+
+// ─── FILE INPUT ───
+function openGalleryPicker() {
+  const input = document.getElementById('fileInput');
+  // Detect cancel: focus returns to window without change firing
+  let changed = false;
+
+  const onFocus = () => {
+    window.removeEventListener('focus', onFocus);
+    // Wait a tick — if 'change' didn't fire, user cancelled
+    setTimeout(() => {
+      if (!changed) {
+        // Show card only if no images loaded yet
+        if (state.allFiles.length === 0) {
+          document.getElementById('permCard').classList.add('show');
+        }
+      }
+    }, 500);
+  };
+
+  input.onchange = async (e) => {
+    changed = true;
+    window.removeEventListener('focus', onFocus);
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    state.allFiles = files;
+    state.selected.clear();
+    state.imgCache.clear();
+    state.loadedCount = 0;
+
+    document.getElementById('permCard').classList.remove('show');
+    document.getElementById('galleryHeader').style.display = 'block';
+
+    await renderGalleryBatch(0);
+
+    // Auto-select all
+    for (let i = 0; i < state.loadedCount; i++) state.selected.add(i);
+    document.querySelectorAll('.gallery-thumb').forEach(c => c.classList.add('selected'));
+    updateSelCount();
+    updateSelectAllBtn();
+  };
+
+  window.addEventListener('focus', onFocus);
+  input.value = ''; // reset so same files can be re-selected
+  input.click();
+}
+
+document.getElementById('permBtn').addEventListener('click', openGalleryPicker);
+
+// ─── GALLERY RENDERING (lazy, compressed) ───
+async function renderGalleryBatch(startIdx) {
+  const grid = document.getElementById('galleryGrid');
+  if (startIdx === 0) grid.innerHTML = '';
+
+  const end = Math.min(startIdx + state.batchSize, state.allFiles.length);
+
+  for (let i = startIdx; i < end; i++) {
+    const file = state.allFiles[i];
+    const url = await compressToThumb(file, 120);
+    state.imgCache.set(i, url);
+
+    const cell = document.createElement('div');
+    cell.className = 'gallery-thumb' + (state.selected.has(i) ? ' selected' : '');
+    cell.dataset.idx = i;
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.loading = 'lazy';
+
+    const badge = document.createElement('div');
+    badge.className = 'check-badge';
+    badge.textContent = '✓';
+
+    cell.appendChild(img);
+    cell.appendChild(badge);
+    cell.addEventListener('click', () => toggleSelect(i, cell));
+    grid.appendChild(cell);
+  }
+
+  state.loadedCount = end;
+  const loadMore = document.getElementById('loadMoreBtn');
+  if (end < state.allFiles.length) {
+    loadMore.style.display = 'block';
+    loadMore.onclick = () => renderGalleryBatch(end);
+  } else {
+    loadMore.style.display = 'none';
+  }
+  updateSelectAllBtn();
+}
+
+// Compress to tiny thumb URL — no server, no memory leak
+async function compressToThumb(file, size) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const ratio = Math.max(img.width, img.height) / size;
+      c.width = Math.round(img.width / ratio);
+      c.height = Math.round(img.height / ratio);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); // free memory immediately
+      resolve(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.src = url;
+  });
+}
+
+function toggleSelect(idx, cell) {
+  if (state.selected.has(idx)) {
+    state.selected.delete(idx);
+    cell.classList.remove('selected');
+  } else {
+    state.selected.add(idx);
+    cell.classList.add('selected');
+  }
+  updateSelCount();
+  updateSelectAllBtn();
+}
+
+function toggleSelectAll() {
+  const allLoaded = state.loadedCount; // only loaded ones
+  const allSelected = state.selected.size === allLoaded;
+
+  if (allSelected) {
+    // Deselect all
+    state.selected.clear();
+    document.querySelectorAll('.gallery-thumb').forEach(c => c.classList.remove('selected'));
+  } else {
+    // Select all loaded
+    for (let i = 0; i < allLoaded; i++) state.selected.add(i);
+    document.querySelectorAll('.gallery-thumb').forEach(c => c.classList.add('selected'));
+  }
+  updateSelCount();
+  updateSelectAllBtn();
+}
+
+function updateSelectAllBtn() {
+  const btn = document.getElementById('selectAllBtn');
+  if (!btn) return;
+  const allSelected = state.loadedCount > 0 && state.selected.size === state.loadedCount;
+  btn.textContent = allSelected ? '☐ Tanlashni bekor qilish' : '☑ Barchasini tanlash';
+  btn.style.color = allSelected ? 'var(--muted)' : 'var(--gold)';
+  btn.style.borderColor = allSelected ? 'rgba(201,168,76,0.15)' : 'rgba(201,168,76,0.35)';
+}
+
+function updateSelCount() {
+  const n = state.selected.size;
+  document.getElementById('selCount').textContent = n;
+  const btn = document.getElementById('nextBtn');
+  btn.classList.toggle('ready', n >= 6);
+}
+
+function goToStyle() {
+  if (state.selected.size < 6) { showToast('Kamida 6 ta rasm tanlang'); return; }
+  goTo('styleScreen');
+}
+
+// ─── STYLE LIST ───
+function buildStyleList() {
+  const list = document.getElementById('styleList');
+  list.innerHTML = '';
+  // Default selection
+  state.styleKey = STYLES[0].key;
+  state.artistName = STYLES[0].artists[0];
+
+  STYLES.forEach((s, si) => {
+    // Style row
+    const item = document.createElement('div');
+    item.className = 'style-item' + (si === 0 ? ' open' : '');
+    item.innerHTML = `
+      <div class="style-swatch" id="swatch_${s.key}"></div>
+      <div class="style-info">
+        <div class="style-name">${s.name}</div>
+        <div class="style-era">${s.era}</div>
+      </div>
+      <div class="style-chevron">›</div>`;
+
+    // Build swatch
+    setTimeout(() => {
+      const sw = document.getElementById('swatch_' + s.key);
+      if (!sw) return;
+      const sc = document.createElement('canvas');
+      sc.width = sc.height = 44;
+      const ctx = sc.getContext('2d');
+      s.swatch.forEach((col, ci) => {
+        ctx.fillStyle = col;
+        ctx.fillRect((ci%2)*22,(Math.floor(ci/2))*22,22,22);
+      });
+      sw.appendChild(sc);
+    }, 50);
+
+    // Artist submenu
+    const sub = document.createElement('div');
+    sub.className = 'artist-sub' + (si === 0 ? ' open' : '');
+    sub.id = 'sub_' + s.key;
+
+    s.artists.forEach((a, ai) => {
+      const opt = document.createElement('div');
+      opt.className = 'artist-opt' + (si === 0 && ai === 0 ? ' chosen' : '');
+      opt.innerHTML = `<div class="artist-dot"></div>${a}`;
+      opt.onclick = (e) => {
+        e.stopPropagation();
+        // Deselect all in this sub
+        sub.querySelectorAll('.artist-opt').forEach(o => o.classList.remove('chosen'));
+        opt.classList.add('chosen');
+        state.styleKey = s.key;
+        state.artistName = a;
+        // Mark style item active
+        list.querySelectorAll('.style-item').forEach(el => el.classList.remove('open'));
+        item.classList.add('open');
+      };
+      sub.appendChild(opt);
+    });
+
+    item.onclick = () => {
+      const wasOpen = item.classList.contains('open');
+      // Close all
+      list.querySelectorAll('.style-item').forEach(el => el.classList.remove('open'));
+      list.querySelectorAll('.artist-sub').forEach(el => el.classList.remove('open'));
+      if (!wasOpen) {
+        item.classList.add('open');
+        sub.classList.add('open');
+        // Set style & first artist
+        state.styleKey = s.key;
+        const chosen = sub.querySelector('.artist-opt.chosen') || sub.querySelector('.artist-opt');
+        if (chosen) state.artistName = chosen.textContent.trim();
+        // Auto-pick first artist if none chosen
+        if (!sub.querySelector('.artist-opt.chosen')) {
+          sub.querySelector('.artist-opt')?.classList.add('chosen');
+          state.artistName = s.artists[0];
+        }
+      }
+    };
+
+    list.appendChild(item);
+    list.appendChild(sub);
+  });
+}
+
+// ─── MOSAIC GENERATION ───
+const STYLE_FX = {
+  impressionism:     { br:1.15, sat:1.35, hue:12, dark:'#d8d0c0', vignette:false },
+  dutch_golden_age:  { br:0.72, sat:0.55, hue:22, dark:'#100a02', vignette:true  },
+  romanticism:       { br:0.88, sat:0.78, hue:-8, dark:'#100808', vignette:true  },
+  post_impressionism:{ br:1.05, sat:1.65, hue:18, dark:'#181200', vignette:false },
+  art_nouveau:       { br:1.0,  sat:0.85, hue:38, dark:'#0a100a', vignette:false },
+  surrealism:        { br:0.92, sat:1.08, hue:-25,dark:'#080814', vignette:false },
+  expressionism:     { br:0.82, sat:1.85, hue:-18,dark:'#080404', vignette:false },
+  american_realism:  { br:0.78, sat:0.45, hue:8,  dark:'#101010', vignette:true  },
+  ukiyo_e:           { br:1.12, sat:0.68, hue:-28,dark:'#f0e8d0', vignette:false },
+  renaissance:       { br:0.82, sat:0.62, hue:18, dark:'#0e0a04', vignette:true  },
+};
+
+async function startGenerate() {
+  goTo('processing');
+  setProc(5, 'Rasmlar tayyorlanmoqda...', '1 / 4');
+
+  const selArr = Array.from(state.selected);
+
+  // Load full-res selected images (compressed to mosaic tile size, not full res)
+  const imgs = [];
+  for (let i = 0; i < selArr.length; i++) {
+    const file = state.allFiles[selArr[i]];
+    const bmp = await loadCompressed(file, 300); // 300px max — good enough for tile
+    imgs.push(bmp);
+    setProc(5 + Math.round((i / selArr.length) * 40), `Rasmlar o'qilmoqda (${i+1}/${selArr.length})...`, '2 / 4');
+  }
+
+  setProc(50, 'Mozaika to\'qilmoqda...', '3 / 4');
+  await sleep(30);
+
+  const canvas = document.getElementById('procCanvas');
+  buildMosaic(canvas, imgs);
+
+  setProc(85, 'Natija tayyorlanmoqda...', '4 / 4');
+  await sleep(100);
+
+  // Copy to final canvas
+  const final = document.getElementById('finalCanvas');
+  final.width = canvas.width;
+  final.height = canvas.height;
+  final.getContext('2d').drawImage(canvas, 0, 0);
+
+  // Set result labels
+  const sInfo = STYLES.find(s => s.key === state.styleKey) || STYLES[0];
+  document.getElementById('artTitle').textContent = `${state.artistName} ruhida mozaika`;
+  document.getElementById('artLabel').textContent = `${sInfo.name} · ${sInfo.era} · ${selArr.length} ta rasm`;
+  document.getElementById('resultBadge').textContent = sInfo.name;
+
+  setProc(100, 'Tayyor!', '✓');
+  await sleep(400);
+  goTo('result');
+
+  // AI description async
+  getAIDesc(sInfo, state.artistName, selArr.length);
+
+  // Free tile bitmaps
+  imgs.forEach(b => { if (b && b.close) b.close(); });
+}
+
+function loadCompressed(file, maxSize) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const ratio = Math.max(img.width, img.height) / maxSize;
+      const c = document.createElement('canvas');
+      c.width = ratio > 1 ? Math.round(img.width / ratio) : img.width;
+      c.height = ratio > 1 ? Math.round(img.height / ratio) : img.height;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+function buildMosaic(canvas, imgs) {
+  const SIZE = 900;
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  const fx = STYLE_FX[state.styleKey] || STYLE_FX.impressionism;
+
+  ctx.fillStyle = fx.dark;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  const n = imgs.filter(Boolean).length;
+  const cols = Math.max(3, Math.ceil(Math.sqrt(n * 1.3)));
+  const rows = Math.ceil(n / cols) + 2;
+  const tw = Math.ceil(SIZE / cols);
+  const th = Math.ceil(SIZE / rows);
+
+  // Shuffle tile positions
+  const positions = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      positions.push({ x: c * tw, y: r * th });
+  shuffle(positions);
+
+  const validImgs = imgs.filter(Boolean);
+  positions.forEach((pos, i) => {
+    const img = validImgs[i % validImgs.length];
+    const jx = (Math.random() - 0.5) * (tw * 0.15);
+    const jy = (Math.random() - 0.5) * (th * 0.15);
+    const scale = 0.88 + Math.random() * 0.22;
+    const alpha = (fx.br < 0.85 ? 0.78 : 0.85) + Math.random() * 0.12;
+
+    const bri = (fx.br * (0.88 + Math.random() * 0.22)).toFixed(2);
+    const sat = (fx.sat * (0.8 + Math.random() * 0.38)).toFixed(2);
+    const hue = Math.round(fx.hue + (Math.random() - 0.5) * 22);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.filter = `brightness(${bri}) saturate(${sat}) hue-rotate(${hue}deg)`;
+    ctx.drawImage(img, pos.x + jx, pos.y + jy, tw * scale, th * scale);
+    ctx.restore();
+  });
+
+  // Overlays
+  if (fx.vignette) applyVignette(ctx, SIZE);
+  applyStyleOverlay(ctx, SIZE, state.styleKey);
+  applyGrain(ctx, SIZE, fx.br < 0.85 ? 14 : 6);
+}
+
+function applyVignette(ctx, S) {
+  const g = ctx.createRadialGradient(S/2, S/2, S*0.2, S/2, S/2, S*0.78);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.75)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+}
+
+function applyStyleOverlay(ctx, S, key) {
+  if (key === 'dutch_golden_age' || key === 'renaissance') {
+    const g = ctx.createRadialGradient(S*.38, S*.42, 0, S*.38, S*.42, S*.5);
+    g.addColorStop(0, 'rgba(255,195,80,0.06)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,S,S);
+  } else if (key === 'surrealism') {
+    const g = ctx.createLinearGradient(0,0,S,S);
+    g.addColorStop(0,'rgba(50,0,80,0.13)'); g.addColorStop(1,'rgba(0,20,60,0.13)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,S,S);
+  } else if (key === 'expressionism') {
+    ctx.fillStyle='rgba(80,0,0,0.1)'; ctx.fillRect(0,0,S,S);
+  } else if (key === 'impressionism') {
+    ctx.fillStyle='rgba(255,245,210,0.06)'; ctx.fillRect(0,0,S,S);
+  } else if (key === 'ukiyo_e') {
+    ctx.fillStyle='rgba(240,232,200,0.12)'; ctx.fillRect(0,0,S,S);
+  }
+}
+
+function applyGrain(ctx, S, intensity) {
+  const gc = document.createElement('canvas');
+  gc.width = S; gc.height = S;
+  const gx = gc.getContext('2d');
+  const d = gx.createImageData(S, S);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = (Math.random() - 0.5) * intensity;
+    d.data[i] = d.data[i+1] = d.data[i+2] = 128 + v;
+    d.data[i+3] = 18;
+  }
+  gx.putImageData(d, 0, 0);
+  ctx.drawImage(gc, 0, 0);
+}
+
+// ─── AI DESCRIPTION ───
+async function getAIDesc(sInfo, artist, count) {
+  const el = document.getElementById('aiDesc');
+  el.textContent = '';
+  el.classList.add('loading');
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        messages: [{
+          role: 'user',
+          content: `San'at tanqidchisi sifatida qisqa (2-3 gap) she'riy tahlil yozing o'zbek tilida:\n"${artist}" ruhida ${count} ta shaxsiy fotografiyadan yaratilgan foto-mozaika asari haqida. Uslub: ${sInfo.name} (${sInfo.era}). Ranglar, kayfiyat, badiiy ta'sir haqida yozing.`
+        }]
+      })
+    });
+    const data = await resp.json();
+    el.classList.remove('loading');
+    el.textContent = data.content?.[0]?.text || 'Mozaika muvaffaqiyatli yaratildi.';
+  } catch {
+    el.classList.remove('loading');
+    el.textContent = `${artist} ruhida ${count} ta rasmdan yaratilgan mozaika — xotiralardan san'at asari.`;
+  }
+}
+
+// ─── SAVE IMAGE ───
+async function saveImage() {
+  const canvas = document.getElementById('finalCanvas');
+  const name = `artmosaic-${state.styleKey}-${Date.now()}.jpg`;
+
+  // Try native share (mobile)
+  if (navigator.canShare) {
+    try {
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+      const file = new File([blob], name, { type: 'image/jpeg' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'ArtMosaic' });
+        return;
+      }
+    } catch {}
+  }
+
+  // Fallback: download link
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/jpeg', 0.92);
+  a.download = name;
+  a.click();
+  showToast('Rasm saqlandi');
+}
+
+// ─── HELPERS ───
+function setProc(pct, title, step) {
+  document.getElementById('procBar').style.width = pct + '%';
+  document.getElementById('procTitle').textContent = title;
+  document.getElementById('procStep').textContent = step;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
